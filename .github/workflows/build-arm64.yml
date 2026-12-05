@@ -1,0 +1,40 @@
+name: Build Mochy Desktop (Linux ARM64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag or branch to build (e.g. v1.0.5 or main)"
+        required: true
+        default: "v1.0.5"
+
+jobs:
+  build-arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config \
+            libasound2-dev libfontconfig1-dev libxkbcommon-dev \
+            libwayland-dev libx11-dev libxcursor-dev \
+            libxrandr-dev libxi-dev libvulkan-dev
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build mochy-native (release)
+        run: cargo build --release --manifest-path native/Cargo.toml
+
+      - name: Upload ARM64 binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: mochy-native-linux-arm64
+          path: native/target/release/mochy-native
+          
